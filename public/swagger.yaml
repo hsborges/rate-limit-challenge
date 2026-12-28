@@ -17,7 +17,7 @@ paths:
           required: true
           schema:
             type: string
-          description: Client ID
+          description: Identificação do cliente (qualquer texto não vazio). Cada valor tem o seu próprio limite.
         - in: query
           name: cpf
           required: true
@@ -27,6 +27,27 @@ paths:
       responses:
         200:
           description: Retorna o score calculado
+          headers: &limite
+            Retry-After:
+              description: Quanto falta para poder fazer outra requisição, em segundos, arredondado para cima
+              schema:
+                type: integer
+            X-RateLimit-Limit:
+              description: Requisições permitidas por janela
+              schema:
+                type: integer
+            X-RateLimit-Remaining:
+              description: Requisições restantes na janela
+              schema:
+                type: integer
+            X-RateLimit-Reset:
+              description: Quando a janela ou o bloqueio termina (timestamp Unix em segundos, arredondado para cima)
+              schema:
+                type: integer
+            X-RateLimit-Reset-In:
+              description: Quanto falta para a janela ou o bloqueio terminar, em milissegundos
+              schema:
+                type: integer
           content:
             application/json:
               schema:
@@ -35,16 +56,18 @@ paths:
                   cpf:
                     type: string
                     description: CPF utilizado no cálculo
-                    example: "123.456.789-09"
+                    example: "529.982.247-25"
                   score:
                     type: integer
                     description: Score calculado baseado no CPF
-                    example: 450
+                    example: 308
                   message:
                     type: string
                     description: Uma mensagem complementar
+                    example: "O score de 529.982.247-25 é 308"
         400:
-          description: CPF inválido ou não fornecido
+          description: CPF inválido ou não fornecido (também consome o limite)
+          headers: *limite
           content:
             application/json:
               schema:
@@ -53,8 +76,23 @@ paths:
                   message:
                     type: string
                     description: Mensagem de erro
-                    example: "CPF inválido ou não fornecido"
+                    example: "CPF inválido"
         401:
-          description: Client ID não informado ou inválido
+          description: Cabeçalho client-id ausente ou vazio (não consome o limite)
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: "Client ID is required"
         429:
           description: Usuário excedeu o número de requisições (Rate limit exceeded)
+          headers: *limite
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    description: Quanto falta para o bloqueio terminar
+                    example: "Aguarde 2000ms"

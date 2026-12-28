@@ -7,13 +7,10 @@ export { RateLimiter };
  * Calcula um score fictício com base na soma ponderada dos dígitos do CPF.
  */
 function calcularScore(cpf) {
-  const soma = cpf
+  return cpf
     .replace(/\D/g, "")
     .split("")
     .reduce((total, digito, i) => total + Number(digito) * (i + 1), 0);
-
-  // Gera um score final entre 0 e 999
-  return soma % 1000;
 }
 
 async function consultarScore(request, url, env) {
@@ -27,7 +24,7 @@ async function consultarScore(request, url, env) {
     Response.json(body, {
       status,
       headers: {
-        "Retry-After": msBeforeNext / 1000,
+        "Retry-After": Math.ceil(msBeforeNext / 1000), // o padrão HTTP exige segundos inteiros
         "X-RateLimit-Limit": POINTS,
         "X-RateLimit-Remaining": remaining,
         "X-RateLimit-Reset": Math.ceil((Date.now() + msBeforeNext) / 1000),

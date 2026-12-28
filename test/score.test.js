@@ -54,6 +54,7 @@ test("o excesso bloqueia por 2s, e insistir não estende o bloqueio", async () =
   await sleep(1200); // passou da janela de 1s, mas ainda dentro da penalização
   const insistencia = await consultar("bloqueio");
   assert.equal(insistencia.status, 429);
+  assert.equal(insistencia.headers.get("Retry-After"), "1"); // ~0,8s, arredondado para cima
 
   await sleep(Number(insistencia.headers.get("X-RateLimit-Reset-In")) + 50);
   assert.equal((await consultar("bloqueio")).status, 200);
